@@ -6,6 +6,11 @@ Deterministic, no network. Writes the entry text to /output/entry.txt.
 
 import os
 
+OUTPUT_PATH = "/output/entry.txt"
+
+# The entry text, kept verbatim. Do not edit a single character: the
+# competition output must stay byte-identical (870 chars / 872 bytes,
+# ends "reshoot the scene.", no trailing newline).
 ENTRY_TEXT = """MILO ANIMATION FORMULA
 PROMPT (paste verbatim every scene): "Milo, ginger tabby, amber eyes, white chest patch, teal scarf, same proportions, 3/4 view" + scene action + "paper lantern, warm 2700K glow, rain".
 CHARACTER LOCK: one ref sheet (front/side/back, 9 poses); seed 4815 fixed; reject any shot where stripe count, eye colour or scarf knot differs.
@@ -15,9 +20,25 @@ SCENES: 1 rainy alley, Milo finds lantern 2 lantern lights, rain slows 3 Milo ca
 QC: same cat, same hum, same grade \u2014 or reshoot the scene."""
 
 
+def validate_entry_text(text: str) -> None:
+    """Gate self-check, mirroring the competition gate.
+
+    The text must be encodable as UTF-8, 1-1000 characters long, and not
+    only whitespace. It must also not end with a newline, so the written
+    file stays byte-identical to the approved output.
+    """
+    encoded = text.encode("utf-8")
+    assert 1 <= len(text) <= 1000, f"entry text must be 1-1000 chars, got {len(text)}"
+    assert text.strip(), "entry text must not be only whitespace"
+    assert not text.endswith("\n"), "entry text must not end with a newline"
+    assert encoded.decode("utf-8") == text, "entry text must round-trip as UTF-8"
+
+
 def main() -> None:
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8", newline="") as f:
+    """Validate the entry, then write it verbatim to OUTPUT_PATH."""
+    validate_entry_text(ENTRY_TEXT)
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
         f.write(ENTRY_TEXT)
 
 
